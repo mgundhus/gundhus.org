@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mikael's Softsynth</title>
+<style>
+  /* Plain page, with two exceptions: controls sit in a grid, and the piano goes all out. */
+  #catcher { position:fixed; left:-9999px; opacity:0; }
+
+  body { max-width:800px; }
+  #sections { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:10px; align-items:start; }
+  fieldset { display:grid; grid-template-columns:max-content 1fr minmax(8ch, max-content); gap:4px 8px;
+             align-items:center; margin:0; }
+  fieldset > label:not(.wide) { display:contents; }
+  fieldset > .wide { grid-column:1 / -1; }
+  fieldset input[type=range] { width:100%; margin:0; }
+  fieldset output { font-variant-numeric:tabular-nums; }
+
+  /* The piano: a black lacquered grand, seen from the bench, with its lid propped open. */
+  #grand { position:relative; width:min(960px, 100%); margin:10px 0 0; }
+  #grand .lid { height:130px; margin:0 3%; position:relative;
+                background:linear-gradient(168deg, #4a4a4a 0%, #0b0b0b 30%, #1d1d1d 55%, #000 80%);
+                clip-path:polygon(0 100%, 100% 100%, 100% 0); }
+  #grand .lid::after { content:''; position:absolute; right:22%; bottom:0; width:3px; height:58%;
+                       background:linear-gradient(#f7dc7a, #a37a1c); transform:rotate(14deg); transform-origin:bottom; }
+  #grand .case { position:relative; padding:0 38px 0; border-radius:6px 6px 14px 14px;
+                 background:linear-gradient(#262626, #050505 40%, #111 100%);
+                 box-shadow:inset 0 1px 0 #fff5, inset 0 0 0 2px #000, 0 0 0 1px #c9a23f, 0 24px 40px #000a;
+                 transition:box-shadow .3s; }
+  #grand .case:has(.on) { box-shadow:inset 0 1px 0 #fff5, inset 0 0 0 2px #000, 0 0 0 2px #ffd76a, 0 0 46px 6px #ffcf4a99, 0 24px 40px #000a; }
+  #grand .case::before, #grand .case::after { content:''; position:absolute; bottom:0; width:38px; height:78%;
+                 background:linear-gradient(90deg, #000, #2a2a2a 45%, #000); border-radius:18px 18px 6px 6px; }
+  #grand .case::before { left:0; } #grand .case::after { right:0; }
+  #grand .desk { text-align:center; padding:10px 0 6px; line-height:1; }
+  #grand .desk b { display:block; font-weight:400; font-size:46px; letter-spacing:.02em;
+                   background:linear-gradient(#fff3b0, #e4b93f 45%, #8a5f12 55%, #f3d473);
+                   -webkit-background-clip:text; background-clip:text; color:transparent;
+                   filter:drop-shadow(0 1px 0 #000) drop-shadow(0 0 6px #f0c24a66); }
+  #grand .desk i { font-style:normal; font-size:15px; color:#c9a23f; letter-spacing:.15em; }
+  #keys { height:200px; border-top:7px solid #7c0f17; border-bottom:16px solid #0a0a0a;
+          box-shadow:0 -1px 0 #3a0306, inset 0 8px 10px -6px #000; background:#000; }
+  #grand .legs { position:relative; height:90px; margin:0 6%; }
+  #grand .legs span { position:absolute; top:0; width:44px; height:78px; border-radius:0 0 10px 10px;
+                      background:linear-gradient(90deg, #000, #333 40%, #050505);
+                      clip-path:polygon(0 0, 100% 0, 80% 100%, 20% 100%); }
+  #grand .legs span::after { content:''; position:absolute; bottom:0; left:28%; right:28%; height:10px; border-radius:50%;
+                             background:radial-gradient(#fff2b0, #b8891f); }
+  #grand .legs span:first-child { left:0; } #grand .legs span:last-child { right:0; }
+  #grand .lyre { position:absolute; left:50%; top:0; width:90px; margin-left:-45px; height:84px;
+                 border:4px solid #0d0d0d; border-top:0; border-radius:0 0 40px 40px; background:transparent;
+                 box-shadow:inset 0 -2px 0 #333; }
+  #grand .lyre::after { content:''; position:absolute; left:14px; right:14px; bottom:10px; height:8px;
+                        background:radial-gradient(circle at 50% 50%, #f2d06b 0 4px, transparent 5px) 0 0 / 22px 8px repeat-x; }
+  .piano { position:relative; height:100%; }
+  .k { position:absolute; top:0; border:0; padding:0 0 10px; display:flex; align-items:flex-end; justify-content:center;
+       font:12px/1.15 serif; cursor:pointer; touch-action:none; white-space:pre; text-align:center;
+       transition:transform .05s, background .12s, box-shadow .12s; }
+  .k.white { width:calc(100% / 15 - 3px); height:100%; z-index:1; color:#8a7a55; border-radius:0 0 9px 9px;
+             background:linear-gradient(#fffef9, #f3ecd8 78%, #ddd2b6);
+             box-shadow:inset 0 -12px 0 #cdbf9c, inset 0 0 0 1px #0002, 0 5px 8px #000a; }
+  .k.black { width:calc(100% / 15 * .62); height:62%; z-index:2; color:#bbb; border-radius:0 0 6px 6px;
+             background:linear-gradient(90deg, #000, #333 35%, #0c0c0c 70%, #000);
+             box-shadow:inset 0 -9px 0 #2c2c2c, inset 2px 0 0 #fff2, 0 7px 10px #000d; }
+  .k.on { transform:translateY(3px); color:#fff; text-shadow:0 0 6px #fff, 0 0 12px hsl(var(--hue) 100% 60%);
+          background:radial-gradient(circle at 50% 85%, hsl(var(--hue) 100% 82%), hsl(var(--hue) 95% 52%) 70%, hsl(var(--hue) 90% 38%));
+          box-shadow:0 0 24px 6px hsl(var(--hue) 100% 60%), 0 0 70px 24px hsl(var(--hue) 100% 50% / .45),
+                     inset 0 -5px 0 hsl(var(--hue) 80% 32%);
+          animation:throb .5s ease-in-out infinite alternate; }
+  .k.black.on { z-index:3; }
+  .k.on::after { content:''; position:absolute; left:50%; bottom:20px; width:120px; height:120px; margin-left:-60px;
+                 border-radius:50%; pointer-events:none;
+                 background:radial-gradient(hsl(var(--hue) 100% 75% / .7), transparent 65%); animation:burst .5s ease-out forwards; }
+  @keyframes throb { to { filter:brightness(1.25) saturate(1.4); } }
+  @keyframes burst { from { transform:scale(.2); opacity:1; } to { transform:scale(1.8); opacity:0; } }
+  @media (prefers-reduced-motion: reduce) { .k.on, .k.on::after { animation:none; } }
+  /* Photo piano: used when piano-photo.png is present next to the page. */
+  #photoPiano { position:relative; overflow:hidden; width:min(700px, 100%); aspect-ratio:536 / 453; margin:10px 0; }
+  #photoPiano[hidden] { display:none; }
+  #photo { position:absolute; left:0; top:0; width:536px; height:453px; transform-origin:0 0; }
+  #photo img { display:block; width:536px; height:453px; }
+  #kb { position:absolute; left:0; top:0; width:1040px; height:150px; transform-origin:0 0; }
+  .pk { position:absolute; top:0; cursor:pointer; box-sizing:border-box; touch-action:none; }
+  .pk.w { height:150px; width:20px; } .pk.b { height:92px; width:12px; z-index:2; }
+  .pk i { position:absolute; left:0; right:0; bottom:6px; text-align:center; pointer-events:none;
+          font:bold 15px/1 serif; color:#0008; }
+  .pk.b i { color:#fffa; }
+  .pk.on { background:linear-gradient(hsl(var(--hue) 100% 60% / .35), hsl(var(--hue) 100% 55% / .85));
+           box-shadow:0 0 14px 4px hsl(var(--hue) 100% 60% / .8), inset 0 -10px 8px -4px #0005; }
+  .pk.b.on { background:linear-gradient(hsl(var(--hue) 90% 35%), hsl(var(--hue) 100% 60%)); }
+  #sky { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; z-index:10; }
+</style>
+</head>
+<body>
+<h1>Mikael's Softsynth</h1>
+<p>A small synthesizer that runs in your browser. <a href="synth-css.html">Styled version</a> · <a href="/">Home</a></p>
+
+<input id="catcher" aria-label="keyboard input" autocomplete="off">
+<p>Play with your computer keyboard: <b>A W S E D F T G Y H U J K O L P ;</b> play notes, <b>Z</b> and <b>X</b> change octave (now <span id="oct"></span>),
+<b>space</b> is the sustain pedal (Sampler only). A MIDI keyboard works too.</p>
+<div id="photoPiano" hidden><div id="photo"><img id="pianoImg" alt="Grand piano"><div id="kb"></div></div></div>
+<div id="grand">
+  <div class="lid"></div>
+  <div class="case">
+    <div class="desk"><b>Mikael</b><i>Concert Grand</i></div>
+    <div id="keys"></div>
+  </div>
+  <div class="legs"><span></span><div class="lyre"></div><span></span></div>
+</div>
+<p id="status">Click anywhere or press a key to start audio.</p>
+
+<p>Synth: <span id="tabs"></span></p>
+<h2 id="brandName"></h2>
+<p id="brandSub"></p>
+<p>Presets: <span id="presets"></span></p>
+<div id="sections"></div>
+
+<script src="synth.js"></script>
+<script>
+// Plain controls: sliders, radio buttons and checkboxes, no styling.
+const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
+const catcher = $('catcher');
+const grabKeys = () => catcher.focus({ preventScroll: true });
+catcher.addEventListener('input', () => { catcher.value = ''; });
+// Keep the keyboard on the hidden field so Vimium and similar extensions leave the keys alone:
+// take focus back after every click, and whenever the window comes back to the front.
+document.addEventListener('pointerup', () => setTimeout(grabKeys, 0));
+catcher.addEventListener('blur', () => setTimeout(() => { if (document.activeElement === document.body) grabKeys(); }, 0));
+window.addEventListener('focus', grabKeys);
+
+// Which operator modulates which, in words (FM Four's algorithm).
+const algoText = id => {
+  const a = ALGOS[id];
+  return (a.mods.length ? a.mods.map(([m, c]) => m + '→' + c).join(', ') + '; ' : '') + 'you hear ' + a.car.join(' + ');
+};
+
+function control(p) {
+  const label = make('label');
+  if (p.kind === 'num') {
+    const input = make('input', { type: 'range', min: p.min, max: p.max, step: p.step || 'any' });
+    const out = make('output');
+    input.addEventListener('input', () => setParam(p.id, +input.value));
+    input.addEventListener('change', grabKeys);
+    renders[p.id] = () => { input.value = V[p.id]; out.value = fmtv(p); };
+    label.append(p.label, input, out);
+  } else if (p.kind === 'choice') {
+    const radios = p.options.map(o => {
+      const r = make('input', { type: 'radio', name: p.id, value: o });
+      r.addEventListener('change', () => { setParam(p.id, o); grabKeys(); });
+      const l = make('label'); l.append(r, ' ' + o); return [r, l];
+    });
+    const note = p.view && make('span');
+    renders[p.id] = () => {
+      radios.forEach(([r]) => { r.checked = r.value === V[p.id]; });
+      if (note) note.textContent = ' (' + algoText(V[p.id]) + ')';
+    };
+    const span = make('span', { className: 'wide' });
+    if (p.label) span.append(p.label + ': ');
+    radios.forEach(([, l], i) => span.append(i ? ' ' : '', l));
+    if (note) span.append(note);
+    renders[p.id]();
+    return span;
+  } else {
+    const box = make('input', { type: 'checkbox' });
+    box.addEventListener('change', () => { setParam(p.id, box.checked); grabKeys(); });
+    renders[p.id] = () => { box.checked = !!V[p.id]; };
+    label.className = 'wide'; label.append(box, ' ' + p.label);
+  }
+  renders[p.id]();
+  return label;
+}
+
+function buildPanel() {
+  const prof = PROFILES[cur];
+  $('brandName').textContent = prof.name; $('brandSub').textContent = prof.sub;
+  const box = $('sections'); box.innerHTML = '';
+  for (const k in renders) delete renders[k];
+  for (const sec of prof.sections) {
+    const fs = make('fieldset');
+    fs.append(make('legend', { textContent: sec.title }));
+    sec.params.forEach(p => fs.append(control(p)));
+    box.append(fs);
+  }
+}
+function render() {
+  const tabs = $('tabs'); tabs.innerHTML = '';
+  Object.entries(PROFILES).forEach(([id, prof], i) => {
+    const r = make('input', { type: 'radio', name: 'profile', checked: id === cur });
+    r.addEventListener('change', () => { switchTo(id); grabKeys(); });
+    const l = make('label'); l.append(r, ' ' + prof.name);
+    tabs.append(i ? ' ' : '', l);
+  });
+  const presets = $('presets'); presets.innerHTML = '';
+  Object.keys(PROFILES[cur].presets).forEach((name, i) => {
+    const b = make('button', { textContent: name });
+    b.addEventListener('click', () => { applyPreset(name); grabKeys(); });
+    presets.append(i ? ' ' : '', b);
+  });
+  buildPanel();
+}
+
+// On-screen piano, two octaves. Hold a key down to play.
+const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const KEYS = ['A','W','S','E','D','F','T','G','Y','H','U','J','K','O','L','P',';'];
+const keyButtons = {};
+function buildKeys() {
+  $('oct').textContent = octave;
+  labelPhotoKeys();
+  const piano = make('div', { className: 'piano' });
+  $('keys').replaceChildren(piano);
+  for (const k in keyButtons) delete keyButtons[k];
+  let white = 0;
+  for (let i = 0; i < 25; i++) {
+    const n = baseNote() + i, pc = n % 12, black = NAMES[pc].length > 1;
+    const b = make('button', { className: 'k ' + (black ? 'black' : 'white'),
+      textContent: (KEYS[i] ? KEYS[i] + '\n' : '') + NAMES[pc] + (Math.floor(n / 12) - 1) });
+    b.style.setProperty('--hue', pc * 30);
+    b.style.left = black ? `calc(100% / 15 * ${white} - 100% / 15 * .31)` : `calc(100% / 15 * ${white})`;
+    if (!black) white++;
+    b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); noteOn(n); });
+    b.addEventListener('pointerup', () => noteOff(n));
+    b.addEventListener('pointercancel', () => noteOff(n));
+    keyButtons[n] = b; setKey(n, down.has(n));
+    piano.append(b);
+  }
+}
+function setKey(n, on) {
+  keyButtons[n]?.classList.toggle('on', on); photoKeys[n]?.classList.toggle('on', on); zap(n, on);
+}
+
+// Photo piano. If piano-photo.png is next to this page, all 88 keys are laid over the keys
+// in the photo and it replaces the drawn piano. Without the file the drawn piano stays.
+const photoKeys = {};
+let usePhoto = false;
+// Corners of the white keys in the photo, in image pixels. Fitted to the 36 black keys and the
+// front edge of the keys found in the photo's pixels; A0's end is just outside the left edge.
+const CORNERS = { backLeft: [20.2, 211.7], backRight: [395.8, 395.9], frontLeft: [-11.1, 254.6], frontRight: [371.5, 451.5] };
+const CROP = { x: 0, y: 0, w: 536 };   // the part of the photo shown
+function homography(src, dst) {   // the perspective that takes 4 flat points onto 4 photo points
+  const A = [], B = [];
+  src.forEach(([x, y], i) => {
+    const [u, v] = dst[i];
+    A.push([x, y, 1, 0, 0, 0, -x * u, -y * u]); B.push(u);
+    A.push([0, 0, 0, x, y, 1, -x * v, -y * v]); B.push(v);
+  });
+  for (let c = 0; c < 8; c++) {
+    let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    [A[c], A[p]] = [A[p], A[c]]; [B[c], B[p]] = [B[p], B[c]];
+    for (let r = 0; r < 8; r++) if (r !== c) {
+      const f = A[r][c] / A[c][c];
+      for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k];
+      B[r] -= f * B[c];
+    }
+  }
+  const [a, b, c, d, e, f, g, h] = B.map((v, i) => v / A[i][i]);
+  return `matrix3d(${a},${d},0,${g},${b},${e},0,${h},0,0,1,0,${c},${f},0,1)`;
+}
+function fitPhoto() {
+  const k = $('photoPiano').clientWidth / CROP.w;
+  $('photo').style.transform = `scale(${k}) translate(${-CROP.x}px, ${-CROP.y}px)`;
+}
+function labelPhotoKeys() {
+  for (const [n, el] of Object.entries(photoKeys)) {
+    const i = n - baseNote();
+    el.firstChild.textContent = i >= 0 && i < KEYS.length ? KEYS[i] : '';
+  }
+}
+$('pianoImg').addEventListener('load', () => {
+  const C = CORNERS;
+  $('kb').style.transform = homography([[0, 0], [1040, 0], [0, 150], [1040, 150]],
+                                       [C.backLeft, C.backRight, C.frontLeft, C.frontRight]);
+  let white = 0;
+  for (let n = 21; n <= 108; n++) {   // A0 to C8
+    const black = [1, 3, 6, 8, 10].includes(n % 12), el = make('div', { className: 'pk ' + (black ? 'b' : 'w') });
+    el.style.left = (black ? white * 20 - 6 : white * 20) + 'px';
+    el.style.setProperty('--hue', (n % 12) * 30);
+    el.append(make('i'));
+    el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); noteOn(n); });
+    el.addEventListener('pointerup', () => noteOff(n));
+    el.addEventListener('pointercancel', () => noteOff(n));
+    if (!black) white++;
+    photoKeys[n] = el; $('kb').append(el);
+  }
+  usePhoto = true;
+  $('photoPiano').hidden = false; $('grand').hidden = true;
+  fitPhoto(); addEventListener('resize', fitPhoto); labelPhotoKeys();
+});
+$('pianoImg').src = 'piano-photo.png';
+
+// Lightning: every held note shoots a bolt from its key down to the bottom of the window.
+const sky = make('canvas', { id: 'sky' }), g2 = sky.getContext('2d');
+document.body.append(sky);
+const bolts = new Map(), calm = matchMedia('(prefers-reduced-motion: reduce)');
+let raf = 0, tick = 0;
+function sizeSky() {
+  const d = devicePixelRatio || 1;
+  sky.width = innerWidth * d; sky.height = innerHeight * d; g2.setTransform(d, 0, 0, d, 0, 0);
+}
+addEventListener('resize', sizeSky); sizeSky();
+
+function zap(n, on) {
+  if (calm.matches) return;
+  if (on) bolts.set(n, { on: true, alpha: 1, hue: (n % 12) * 30 });
+  else if (bolts.has(n)) bolts.get(n).on = false;
+  if (bolts.size && !raf) raf = requestAnimationFrame(storm);
+}
+// A jagged line: keep splitting each segment and nudging its middle sideways, less each time.
+function zigzag(x0, y0, x1, y1, rough) {
+  let pts = [[x0, y0], [x1, y1]];
+  for (let d = rough; d > 2; d /= 2) {
+    const next = [pts[0]];
+    for (let i = 1; i < pts.length; i++) {
+      const [ax, ay] = pts[i - 1], [bx, by] = pts[i], len = Math.hypot(bx - ax, by - ay) || 1;
+      const off = (Math.random() - 0.5) * d;   // nudge sideways, across the segment
+      next.push([(ax + bx) / 2 - (by - ay) / len * off, (ay + by) / 2 + (bx - ax) / len * off], [bx, by]);
+    }
+    pts = next;
+  }
+  return pts;
+}
+// Where a key's bolt starts and which way it goes: out of the key's front edge, in the direction
+// the key points (from its back to its front), so on the photo it follows the piano's angle.
+function keyAim(n) {
+  if (usePhoto) {
+    const el = photoKeys[n]; if (!el) return null;
+    const M = new DOMMatrix(getComputedStyle($('kb')).transform), box = $('photoPiano').getBoundingClientRect();
+    const k = $('photoPiano').clientWidth / CROP.w, cx = el.offsetLeft + el.offsetWidth / 2;
+    const at = fy => { const p = M.transformPoint(new DOMPoint(cx, fy, 0, 1));
+      return [box.left + k * (p.x / p.w - CROP.x), box.top + k * (p.y / p.w - CROP.y)]; };
+    const [bx, by] = at(0), [fx, fy] = at(el.offsetHeight - 6), len = Math.hypot(fx - bx, fy - by);
+    return { x: fx, y: fy, dx: (fx - bx) / len, dy: (fy - by) / len };
+  }
+  const r = keyButtons[n]?.getBoundingClientRect();
+  return r && { x: r.left + r.width / 2, y: r.bottom - 14, dx: 0, dy: 1 };
+}
+function strike({ x, y, dx, dy }) {
+  const L = Math.min(3000, dy > 0.05 ? (innerHeight + 20 - y) / dy : 3000);   // far enough to leave the window
+  const wob = (Math.random() - 0.5) * L * 0.25;
+  const main = zigzag(x, y, x + dx * L - dy * wob, y + dy * L + dx * wob, Math.min(180, L * 0.25)), paths = [main];
+  for (let i = 0; i < 3; i++) {   // a few forks, branching off at an angle
+    const [px, py] = main[Math.floor(Math.random() * main.length * 0.8)], len = 60 + Math.random() * 180;
+    const turn = (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.5), c = Math.cos(turn), sn = Math.sin(turn);
+    paths.push(zigzag(px, py, px + (dx * c - dy * sn) * len, py + (dx * sn + dy * c) * len, len / 2));
+  }
+  return paths;
+}
+function storm() {
+  g2.clearRect(0, 0, innerWidth, innerHeight);
+  tick++;
+  for (const [n, b] of bolts) {
+    if (!b.on && (b.alpha -= 0.07) <= 0) { bolts.delete(n); continue; }
+    if (!b.paths || tick % 3 === 0) {   // re-strike a few times a second, so it crackles
+      const aim = keyAim(n);
+      b.paths = aim ? strike(aim) : [];
+    }
+    b.paths.forEach((pts, i) => {
+      g2.beginPath(); pts.forEach(([x, y], j) => j ? g2.lineTo(x, y) : g2.moveTo(x, y));
+      g2.globalAlpha = b.alpha * (0.6 + Math.random() * 0.4) * (i ? 0.6 : 1);
+      g2.shadowColor = `hsl(${b.hue} 100% 55%)`; g2.shadowBlur = 24;
+      g2.strokeStyle = `hsl(${b.hue} 100% 50%)`; g2.lineWidth = i ? 3 : 6; g2.stroke();
+      g2.shadowBlur = 0; g2.strokeStyle = `hsl(${b.hue} 100% 92%)`; g2.lineWidth = i ? 1 : 2; g2.stroke();
+    });
+  }
+  g2.globalAlpha = 1;
+  raf = bolts.size ? requestAnimationFrame(storm) : 0;
+}
+
+render();
+buildKeys();
+grabKeys();
+</script>
+</body>
+</html>
