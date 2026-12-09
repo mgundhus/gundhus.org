@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Mikael's Softsynth</title>
 <style>
-  /* Plain page, with two exceptions: controls sit in a grid, and the piano goes all out. */
+  /* Plain page, except that controls sit in a grid, the photo piano, and the lightning. */
   #catcher { position:fixed; left:-9999px; opacity:0; }
 
   body { max-width:800px; }
@@ -16,63 +16,6 @@
   fieldset input[type=range] { width:100%; margin:0; }
   fieldset output { font-variant-numeric:tabular-nums; }
 
-  /* The piano: a black lacquered grand, seen from the bench, with its lid propped open. */
-  #grand { position:relative; width:min(960px, 100%); margin:10px 0 0; }
-  #grand .lid { height:130px; margin:0 3%; position:relative;
-                background:linear-gradient(168deg, #4a4a4a 0%, #0b0b0b 30%, #1d1d1d 55%, #000 80%);
-                clip-path:polygon(0 100%, 100% 100%, 100% 0); }
-  #grand .lid::after { content:''; position:absolute; right:22%; bottom:0; width:3px; height:58%;
-                       background:linear-gradient(#f7dc7a, #a37a1c); transform:rotate(14deg); transform-origin:bottom; }
-  #grand .case { position:relative; padding:0 38px 0; border-radius:6px 6px 14px 14px;
-                 background:linear-gradient(#262626, #050505 40%, #111 100%);
-                 box-shadow:inset 0 1px 0 #fff5, inset 0 0 0 2px #000, 0 0 0 1px #c9a23f, 0 24px 40px #000a;
-                 transition:box-shadow .3s; }
-  #grand .case:has(.on) { box-shadow:inset 0 1px 0 #fff5, inset 0 0 0 2px #000, 0 0 0 2px #ffd76a, 0 0 46px 6px #ffcf4a99, 0 24px 40px #000a; }
-  #grand .case::before, #grand .case::after { content:''; position:absolute; bottom:0; width:38px; height:78%;
-                 background:linear-gradient(90deg, #000, #2a2a2a 45%, #000); border-radius:18px 18px 6px 6px; }
-  #grand .case::before { left:0; } #grand .case::after { right:0; }
-  #grand .desk { text-align:center; padding:10px 0 6px; line-height:1; }
-  #grand .desk b { display:block; font-weight:400; font-size:46px; letter-spacing:.02em;
-                   background:linear-gradient(#fff3b0, #e4b93f 45%, #8a5f12 55%, #f3d473);
-                   -webkit-background-clip:text; background-clip:text; color:transparent;
-                   filter:drop-shadow(0 1px 0 #000) drop-shadow(0 0 6px #f0c24a66); }
-  #grand .desk i { font-style:normal; font-size:15px; color:#c9a23f; letter-spacing:.15em; }
-  #keys { height:200px; border-top:7px solid #7c0f17; border-bottom:16px solid #0a0a0a;
-          box-shadow:0 -1px 0 #3a0306, inset 0 8px 10px -6px #000; background:#000; }
-  #grand .legs { position:relative; height:90px; margin:0 6%; }
-  #grand .legs span { position:absolute; top:0; width:44px; height:78px; border-radius:0 0 10px 10px;
-                      background:linear-gradient(90deg, #000, #333 40%, #050505);
-                      clip-path:polygon(0 0, 100% 0, 80% 100%, 20% 100%); }
-  #grand .legs span::after { content:''; position:absolute; bottom:0; left:28%; right:28%; height:10px; border-radius:50%;
-                             background:radial-gradient(#fff2b0, #b8891f); }
-  #grand .legs span:first-child { left:0; } #grand .legs span:last-child { right:0; }
-  #grand .lyre { position:absolute; left:50%; top:0; width:90px; margin-left:-45px; height:84px;
-                 border:4px solid #0d0d0d; border-top:0; border-radius:0 0 40px 40px; background:transparent;
-                 box-shadow:inset 0 -2px 0 #333; }
-  #grand .lyre::after { content:''; position:absolute; left:14px; right:14px; bottom:10px; height:8px;
-                        background:radial-gradient(circle at 50% 50%, #f2d06b 0 4px, transparent 5px) 0 0 / 22px 8px repeat-x; }
-  .piano { position:relative; height:100%; }
-  .k { position:absolute; top:0; border:0; padding:0 0 10px; display:flex; align-items:flex-end; justify-content:center;
-       font:12px/1.15 serif; cursor:pointer; touch-action:none; white-space:pre; text-align:center;
-       transition:transform .05s, background .12s, box-shadow .12s; }
-  .k.white { width:calc(100% / 15 - 3px); height:100%; z-index:1; color:#8a7a55; border-radius:0 0 9px 9px;
-             background:linear-gradient(#fffef9, #f3ecd8 78%, #ddd2b6);
-             box-shadow:inset 0 -12px 0 #cdbf9c, inset 0 0 0 1px #0002, 0 5px 8px #000a; }
-  .k.black { width:calc(100% / 15 * .62); height:62%; z-index:2; color:#bbb; border-radius:0 0 6px 6px;
-             background:linear-gradient(90deg, #000, #333 35%, #0c0c0c 70%, #000);
-             box-shadow:inset 0 -9px 0 #2c2c2c, inset 2px 0 0 #fff2, 0 7px 10px #000d; }
-  .k.on { transform:translateY(3px); color:#fff; text-shadow:0 0 6px #fff, 0 0 12px hsl(var(--hue) 100% 60%);
-          background:radial-gradient(circle at 50% 85%, hsl(var(--hue) 100% 82%), hsl(var(--hue) 95% 52%) 70%, hsl(var(--hue) 90% 38%));
-          box-shadow:0 0 24px 6px hsl(var(--hue) 100% 60%), 0 0 70px 24px hsl(var(--hue) 100% 50% / .45),
-                     inset 0 -5px 0 hsl(var(--hue) 80% 32%);
-          animation:throb .5s ease-in-out infinite alternate; }
-  .k.black.on { z-index:3; }
-  .k.on::after { content:''; position:absolute; left:50%; bottom:20px; width:120px; height:120px; margin-left:-60px;
-                 border-radius:50%; pointer-events:none;
-                 background:radial-gradient(hsl(var(--hue) 100% 75% / .7), transparent 65%); animation:burst .5s ease-out forwards; }
-  @keyframes throb { to { filter:brightness(1.25) saturate(1.4); } }
-  @keyframes burst { from { transform:scale(.2); opacity:1; } to { transform:scale(1.8); opacity:0; } }
-  @media (prefers-reduced-motion: reduce) { .k.on, .k.on::after { animation:none; } }
   /* Photo piano: used when piano-photo.png is present next to the page. */
   #photoPiano { position:relative; overflow:hidden; width:min(700px, 100%); aspect-ratio:536 / 453; margin:10px 0; }
   #photoPiano[hidden] { display:none; }
@@ -98,14 +41,7 @@
 <p>Play with your computer keyboard: <b>A W S E D F T G Y H U J K O L P ;</b> play notes, <b>Z</b> and <b>X</b> change octave (now <span id="oct"></span>),
 <b>space</b> is the sustain pedal (Sampler only). A MIDI keyboard works too.</p>
 <div id="photoPiano" hidden><div id="photo"><img id="pianoImg" alt="Grand piano"><div id="kb"></div></div></div>
-<div id="grand">
-  <div class="lid"></div>
-  <div class="case">
-    <div class="desk"><b>Mikael</b><i>Concert Grand</i></div>
-    <div id="keys"></div>
-  </div>
-  <div class="legs"><span></span><div class="lyre"></div><span></span></div>
-</div>
+<p id="keys"></p>
 <p id="status">Click anywhere or press a key to start audio.</p>
 
 <p>Synth: <span id="tabs"></span></p>
@@ -202,33 +138,29 @@ function render() {
 const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const KEYS = ['A','W','S','E','D','F','T','G','Y','H','U','J','K','O','L','P',';'];
 const keyButtons = {};
-function buildKeys() {
+function buildKeys() {   // the plain keyboard: one button per note, used when there is no photo
   $('oct').textContent = octave;
   labelPhotoKeys();
-  const piano = make('div', { className: 'piano' });
-  $('keys').replaceChildren(piano);
+  const box = $('keys'); box.replaceChildren();
   for (const k in keyButtons) delete keyButtons[k];
-  let white = 0;
   for (let i = 0; i < 25; i++) {
-    const n = baseNote() + i, pc = n % 12, black = NAMES[pc].length > 1;
-    const b = make('button', { className: 'k ' + (black ? 'black' : 'white'),
-      textContent: (KEYS[i] ? KEYS[i] + '\n' : '') + NAMES[pc] + (Math.floor(n / 12) - 1) });
-    b.style.setProperty('--hue', pc * 30);
-    b.style.left = black ? `calc(100% / 15 * ${white} - 100% / 15 * .31)` : `calc(100% / 15 * ${white})`;
-    if (!black) white++;
+    const n = baseNote() + i, b = make('button');
+    b.name = NAMES[n % 12] + (Math.floor(n / 12) - 1) + (KEYS[i] ? ' (' + KEYS[i] + ')' : '');
     b.addEventListener('pointerdown', e => { b.setPointerCapture(e.pointerId); noteOn(n); });
     b.addEventListener('pointerup', () => noteOff(n));
     b.addEventListener('pointercancel', () => noteOff(n));
     keyButtons[n] = b; setKey(n, down.has(n));
-    piano.append(b);
+    box.append(i ? ' ' : '', b);
   }
 }
 function setKey(n, on) {
-  keyButtons[n]?.classList.toggle('on', on); photoKeys[n]?.classList.toggle('on', on); zap(n, on);
+  const b = keyButtons[n];   // a held note's button text turns bold
+  if (b) b.replaceChildren(on ? make('b', { textContent: b.name }) : b.name);
+  photoKeys[n]?.classList.toggle('on', on); zap(n, on);
 }
 
 // Photo piano. If piano-photo.png is next to this page, all 88 keys are laid over the keys
-// in the photo and it replaces the drawn piano. Without the file the drawn piano stays.
+// in the photo and it replaces the plain button keyboard. Without the file the buttons stay.
 const photoKeys = {};
 let usePhoto = false;
 // Corners of the white keys in the photo, in image pixels. Fitted to the 36 black keys and the
@@ -281,7 +213,7 @@ $('pianoImg').addEventListener('load', () => {
     photoKeys[n] = el; $('kb').append(el);
   }
   usePhoto = true;
-  $('photoPiano').hidden = false; $('grand').hidden = true;
+  $('photoPiano').hidden = false; $('keys').hidden = true;
   fitPhoto(); addEventListener('resize', fitPhoto); labelPhotoKeys();
 });
 $('pianoImg').src = 'piano-photo.png';
@@ -330,7 +262,7 @@ function keyAim(n) {
     return { x: fx, y: fy, dx: (fx - bx) / len, dy: (fy - by) / len };
   }
   const r = keyButtons[n]?.getBoundingClientRect();
-  return r && { x: r.left + r.width / 2, y: r.bottom - 14, dx: 0, dy: 1 };
+  return r && { x: r.left + r.width / 2, y: r.bottom, dx: 0, dy: 1 };
 }
 function strike({ x, y, dx, dy }) {
   const L = Math.min(3000, dy > 0.05 ? (innerHeight + 20 - y) / dy : 3000);   // far enough to leave the window
